@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Crave</title>
+  <meta name="description" content="Encuentra el lugar más cercano para comer según el tipo de comida y la calificación.">
+  <meta name="theme-color" content="#e2552b">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon-192.png" type="image/png">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+        integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <img src="icons/icon-192.png" alt="" width="28" height="28">
+      <h1>Crave</h1>
+    </div>
+    <span id="modeBadge" class="badge" title="Fuente de datos"></span>
+    <button id="settingsBtn" class="icon-btn" aria-label="Ajustes">
+      <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.3 7.3 0 0 0-1.7-1L15 3h-4l-.3 2.9a7.3 7.3 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.3 7.3 0 0 0 1.7 1L11 21h4l.3-2.9a7.3 7.3 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg>
+    </button>
+  </header>
+
+  <div class="map-wrap">
+    <div id="map" aria-label="Mapa"></div>
+    <button id="locateBtn" class="map-fab" aria-label="Usar mi ubicación" title="Mi ubicación">
+      <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zm9 3h-2.1A7 7 0 0 0 13 5.1V3h-2v2.1A7 7 0 0 0 5.1 11H3v2h2.1A7 7 0 0 0 11 18.9V21h2v-2.1a7 7 0 0 0 5.9-5.9H21zm-9 6a5 5 0 1 1 0-10 5 5 0 0 1 0 10z"/></svg>
+    </button>
+    <button id="searchHereBtn" class="search-here" hidden>Buscar en este punto</button>
+  </div>
+
+  <main class="panel" id="panel">
+    <section id="filters" class="filters">
+      <div class="field">
+        <div class="label-row"><span class="label">¿Qué se te antoja?</span><span class="hint">Puedes elegir varios</span></div>
+        <div id="foodChips" class="chips" role="group" aria-label="Tipo de comida"></div>
+        <input id="customFood" class="text-input" type="search" placeholder="Otra cosa: birria, pozole, ramen…" autocomplete="off" enterkeyhint="search">
+      </div>
+
+      <div class="field">
+        <div class="label-row"><span class="label">Calificación mínima</span><span id="ratingLock" class="lock" hidden>Requiere clave de Google</span></div>
+        <div id="ratingSeg" class="seg" role="radiogroup" aria-label="Calificación mínima"></div>
+      </div>
+
+      <div class="field row-2">
+        <label class="field-inline">
+          <span class="label">Distancia máx.: <strong id="radiusOut">2 km</strong></span>
+          <input id="radius" type="range" min="0.5" max="15" step="0.5" value="2">
+        </label>
+        <label class="switch" id="openNowWrap">
+          <input id="openNow" type="checkbox">
+          <span>Abierto ahora</span>
+        </label>
+      </div>
+
+      <button id="searchBtn" class="primary">Buscar lugares</button>
+    </section>
+
+    <section id="summary" class="summary" hidden>
+      <span id="summaryText"></span>
+      <button id="editBtn" class="link-btn">Cambiar</button>
+    </section>
+
+    <section id="resultsHead" class="results-head" hidden>
+      <span id="resultsCount"></span>
+      <div class="seg small" role="radiogroup" aria-label="Ordenar">
+        <button data-sort="distance" class="on">Más cerca</button>
+        <button data-sort="rating">Mejor calificado</button>
+      </div>
+    </section>
+
+    <div id="status" class="status" role="status" aria-live="polite"></div>
+    <ol id="results" class="results"></ol>
+  </main>
+
+  <dialog id="settings">
+    <form method="dialog" class="dialog-body">
+      <h2>Ajustes</h2>
+      <p class="muted">Sin clave, la app usa <strong>OpenStreetMap</strong> (gratis, pero sin estrellas ni horarios).
+        Con una clave de <strong>Google</strong> obtienes calificaciones, número de reseñas y "abierto ahora".</p>
+      <label class="label" for="apiKey">Clave de API de Google Maps</label>
+      <input id="apiKey" class="text-input" type="text" autocomplete="off" spellcheck="false" placeholder="AIza…">
+      <details>
+        <summary>¿Cómo consigo la clave?</summary>
+        <ol class="steps">
+          <li>Entra a <a href="https://console.cloud.google.com/google/maps-apis" target="_blank" rel="noopener">Google Cloud Console → Google Maps Platform</a> y crea un proyecto.</li>
+          <li>Activa <strong>Maps JavaScript API</strong> y <strong>Places API (New)</strong>.</li>
+          <li>En <em>Credenciales</em>, crea una <strong>clave de API</strong>.</li>
+          <li>Restríngela a <em>sitios web</em> con la dirección donde abras esta app, y a esas dos APIs.</li>
+          <li>Pégala aquí. Google pide una tarjeta, pero incluye un uso gratis mensual que alcanza de sobra para uso personal.</li>
+        </ol>
+      </details>
+      <p class="muted small">La clave se guarda solo en este teléfono.</p>
+      <div class="dialog-actions">
+        <button value="clear" id="clearKey" class="ghost">Quitar clave</button>
+        <button value="save" id="saveKey" class="primary">Guardar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="toast" class="toast" role="alert" hidden></div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+          integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <script src="app.js"></script>
+</body>
+</html>
