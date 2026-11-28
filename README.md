@@ -4,6 +4,8 @@ App para Android (app web instalable) que busca el lugar más cercano para comer
 según lo que se te antoje (tacos, tortas, mariscos…), filtra por estrellas y
 muestra los lugares en el mapa con botón **Cómo llegar** (abre Google Maps).
 
+**Dirección de la app:** https://carlos81-debug.github.io/crave/
+
 ## Cómo funciona
 
 | Modo | Qué necesita | Qué obtienes |
